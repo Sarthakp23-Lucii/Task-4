@@ -1,0 +1,138 @@
+1. Create sales table
+
+CREATE TABLE sales (
+    Row_ID INT PRIMARY KEY AUTO_INCREMENT,
+    Order_Date DATE,
+    Ship_Date DATE,
+    Ship_Mode VARCHAR(50),
+    Customer_ID VARCHAR(50),
+    Customer_Name VARCHAR(100),
+    Segment VARCHAR(50),
+    City VARCHAR(100),
+    State VARCHAR(100),
+    Country VARCHAR(100),
+    Postal_Code VARCHAR(20),
+    Market VARCHAR(50),
+    Region VARCHAR(50),
+    Category VARCHAR(50),
+    Sub_Category VARCHAR(50),
+    Product_Name VARCHAR(200),
+    Sales DECIMAL(10,2),
+    Quantity INT,
+    Discount DECIMAL(5,2),
+    Profit DECIMAL(10,2),
+    Shipping_Cost DECIMAL(10,2),
+    Order_Priority VARCHAR(50)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+
+2. Load CSV data
+
+LOAD DATA INFILE 'C:/ProgramData/MySQL/MySQL Server 8.0/Uploads/Global_Store.csv'
+INTO TABLE sales
+CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ','
+ENCLOSED BY '"'
+LINES TERMINATED BY '\n'
+IGNORE 1 ROWS
+(@RowID, @OrderID, @OrderDate, @ShipDate, @ShipMode, @CustomerID, @CustomerName,
+ @Segment, @City, @State, @Country, @PostalCode, @Market, @Region, @ProductID,
+ @Category, @SubCategory, @ProductName, @Sales, @Quantity, @Discount, @Profit,
+ @ShippingCost, @OrderPriority)
+SET
+    Order_Date = STR_TO_DATE(@OrderDate, '%d/%m/%Y'),
+    Ship_Date = STR_TO_DATE(@ShipDate, '%d/%m/%Y'),
+    Ship_Mode = @ShipMode,
+    Customer_ID = @CustomerID,
+    Customer_Name = @CustomerName,
+    Segment = @Segment,
+    City = @City,
+    State = @State,
+    Country = @Country,
+    Postal_Code = @PostalCode,
+    Market = @Market,
+    Region = @Region,
+    Category = @Category,
+    Sub_Category = @SubCategory,
+    Product_Name = @ProductName,
+    Sales = @Sales,
+    Quantity = @Quantity,
+    Discount = @Discount,
+    Profit = @Profit,
+    Shipping_Cost = @ShippingCost,
+    Order_Priority = @OrderPriority;
+
+
+3. Create customers table
+
+CREATE TABLE customers (
+    Customer_ID VARCHAR(50) PRIMARY KEY,
+    Email VARCHAR(100)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+
+4. Populate customers table with emails
+
+INSERT INTO customers (Customer_ID, Email)
+SELECT DISTINCT Customer_ID,
+       CONCAT(LOWER(REPLACE(Customer_Name, ' ', '.')), '@example.com') AS Email
+FROM sales;
+
+
+5. Indexes for optimization
+
+CREATE INDEX idx_sales_customer_id ON sales(Customer_ID);
+CREATE INDEX idx_sales_region ON sales(Region);
+CREATE INDEX idx_region_orderdate ON sales(Region, Order_Date);
+CREATE INDEX idx_category_subcat ON sales(Category, Sub_Category);
+
+
+6. Sample queries
+
+a) SELECT with LIMIT
+SELECT Customer_Name, Sales, Region
+FROM sales
+ORDER BY Sales DESC
+LIMIT 20;
+
+b) INNER JOIN
+SELECT s.Customer_Name, s.Sales, c.Email
+FROM sales s
+INNER JOIN customers c ON s.Customer_ID = c.Customer_ID
+LIMIT 20;
+
+c) LEFT JOIN
+SELECT s.Customer_Name, s.Sales, c.Email
+FROM sales s
+LEFT JOIN customers c ON s.Customer_ID = c.Customer_ID
+LIMIT 20;
+
+d) RIGHT JOIN
+SELECT s.Customer_Name, s.Sales, c.Email
+FROM sales s
+RIGHT JOIN customers c ON s.Customer_ID = c.Customer_ID
+LIMIT 20;
+
+e) Aggregate function example
+SELECT Region, SUM(Sales) AS Total_Sales, AVG(Profit) AS Avg_Profit
+FROM sales
+GROUP BY Region
+ORDER BY Total_Sales DESC
+LIMIT 20;
+
+f) Subquery example
+SELECT Customer_Name, Sales
+FROM sales
+WHERE Sales > (SELECT AVG(Sales) FROM sales)
+LIMIT 20;
+
+g) Create a view
+CREATE VIEW TopRegions AS
+SELECT Region, SUM(Sales) AS Total_Sales
+FROM sales
+GROUP BY Region
+ORDER BY Total_Sales DESC
+LIMIT 20;
+
+-Query the view
+SELECT * FROM TopRegions;
